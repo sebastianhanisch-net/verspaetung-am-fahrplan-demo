@@ -1,0 +1,616 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Draufsicht: Verspätung am Fahrplan</title>
+<style>
+:root {
+  --bg: #ffffff; --fg: #1a1f26; --muted: #46505e; --card: #ffffff; --line: #b9c3d0;
+  --accent: #0b4fbf; --accent-fg: #ffffff; --focus: #b35900;
+}
+html.dunkel {
+  --bg: #0e1117; --fg: #e8edf3; --muted: #aeb8c6; --card: #171c24; --line: #3a4658;
+  --accent: #8ab8ff; --accent-fg: #0b1220; --focus: #ffb454;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; overflow-x: hidden; }
+.seite { width: 100%; padding: 2px 2px 6px; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 1px; }
+.sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.steuerung { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; margin: 0 0 8px; }
+.knoepfe { display: flex; flex-wrap: wrap; gap: 6px; }
+button, select, input[type=range] { font: inherit; color: inherit; }
+button { min-height: 40px; min-width: 40px; padding: 2px 10px; border-radius: 6px; border: 1px solid var(--line); background: var(--card); cursor: pointer; }
+button:hover { border-color: var(--accent); }
+button.haupt { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); font-weight: 600; min-width: 110px; }
+.wahl { display: flex; align-items: center; gap: 6px; font-size: 0.875rem; color: var(--muted); }
+.wahl select { min-height: 40px; border: 1px solid var(--line); border-radius: 6px; background: var(--card); color: var(--fg); padding: 2px 6px; }
+.zeitblock { flex: 1 1 260px; display: flex; align-items: center; gap: 8px; min-width: 0; }
+.zeitblock label { font-size: 0.875rem; color: var(--muted); }
+.zeitblock input[type=range] { flex: 1 1 140px; min-width: 0; width: 100%; accent-color: var(--accent); height: 28px; }
+.zeitanzeige { font-variant-numeric: tabular-nums; font-weight: 600; white-space: nowrap; }
+.felder { display: grid; grid-template-columns: minmax(0, 640px); gap: 14px; }
+@media (min-width: 900px) { .felder.zwei { grid-template-columns: minmax(0, 640px) minmax(0, 640px); } }
+.feld { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px 10px; min-width: 0; background: var(--card); }
+.feld h2 { font-size: 1rem; margin: 0 0 4px; }
+.zaehler { display: grid; grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); gap: 4px 8px; margin: 0; padding: 0; }
+.zaehler div { display: flex; flex-direction: column; border-left: 3px solid var(--line); padding: 0 6px; min-width: 0; }
+.zaehler b { font-size: 1.125rem; font-variant-numeric: tabular-nums; line-height: 1.25; }
+.zaehler span { font-size: 0.8125rem; color: var(--muted); }
+.leinwand { display: block; width: 100%; height: auto; margin-top: 6px; border: 1px solid var(--line); border-radius: 6px; }
+details { margin-top: 8px; border: 1px solid var(--line); border-radius: 8px; padding: 4px 10px; background: var(--card); }
+summary { cursor: pointer; min-height: 32px; display: flex; align-items: center; font-weight: 600; font-size: 0.9375rem; }
+summary::before { content: "▸ "; margin-right: 4px; }
+details[open] summary::before { content: "▾ "; }
+.legende { list-style: none; margin: 4px 0 6px; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 4px 12px; }
+.legende li { display: flex; align-items: center; gap: 8px; font-size: 0.875rem; }
+.legende canvas { flex: 0 0 auto; border: 1px solid var(--line); border-radius: 4px; }
+.klein { font-size: 0.8125rem; color: var(--muted); margin: 4px 0; }
+</style>
+</head>
+<body>
+<div class="seite">
+  <noscript><p>Die Draufsicht braucht JavaScript.</p></noscript>
+  <div class="steuerung" role="group" aria-label="Wiedergabe">
+    <div class="knoepfe">
+      <button type="button" id="b-anfang" aria-label="Neustart: zurück zum Anfang des Ausschnitts">Neustart</button>
+      <button type="button" id="b-zurueck" aria-label="Zum vorigen Ereignis (Ankunft, Bedienbeginn oder Bedienende)">&#9664; Ereignis</button>
+      <button type="button" id="b-spiel" class="haupt">Abspielen</button>
+      <button type="button" id="b-vor" aria-label="Zum nächsten Ereignis (Ankunft, Bedienbeginn oder Bedienende)">Ereignis &#9654;</button>
+    </div>
+    <label class="wahl">Tempo
+      <select id="tempo"><option value="1">1 Bedienzeit/s</option><option value="2">2 Bedienzeiten/s</option><option value="4" selected>4 Bedienzeiten/s</option><option value="8">8 Bedienzeiten/s</option><option value="16">16 Bedienzeiten/s</option></select>
+    </label>
+    <div class="zeitblock">
+      <label for="regler">Zeit</label>
+      <input type="range" id="regler" min="0" max="400" step="1" value="0">
+      <span class="zeitanzeige" id="zeit-text" aria-hidden="true">Anfang</span>
+    </div>
+  </div>
+  <div class="felder" id="felder"></div>
+  <details id="legendenkasten">
+    <summary>Legende und was man sieht</summary>
+    <ul class="legende" id="legende"></ul>
+    <p class="klein">Oben der Zeitstrahl: In der Reihe „Fahrplan“ steht ein Dreieck je Fahrplanzeit, in der Reihe „Ankunft“ ein Punkt je Fahrzeug bei seiner tatsächlichen Ankunft. Die Linie dazwischen ist die Verspätung. Ein Pulk hat eine Farbe: Streut die Verspätung, fächert sich seine Linienschar auf, und die Punkte rücken auseinander. Ohne Verspätung liegen alle Punkte eines Pulks übereinander.</p>
+    <p class="klein">Unten von links nach rechts: Fahrzeuge, deren Fahrplanzeit vorbei ist und die noch nicht angekommen sind (unterwegs), die Warteschlange (wer zuerst kommt, wird zuerst bedient, der Erste steht rechts) und die Bediener mit dem Fortschritt der laufenden Bedienung. Zeiten in Bedienzeiten (mittlere Bedienzeit 1).</p>
+    <p class="klein">Die Draufsicht rechnet nichts. Sie spielt das Protokoll des Laufs ab. Die Zähler zählen nur Ereignisse im gezeigten Ausschnitt; die mittlere Wartezeit gilt für die Fahrzeuge, deren Bedienung im Ausschnitt beginnt (ihre Wartezeit kann vor dem Ausschnitt begonnen haben). Alle Anlagenwerte sind angenommen.</p>
+    <p class="klein">Tastatur: Leertaste startet und stoppt, Pfeil links und rechts gehen zum vorigen oder nächsten Ereignis (mit Umschalttaste eine Bedienzeit), Pos1 und Ende springen an den Anfang und ans Ende, Plus und Minus ändern das Tempo.</p>
+  </details>
+  <p class="sr-only" id="sr-text" aria-live="off">Draufsicht wird aufgebaut.</p>
+</div>
+
+<script id="daten" type="application/json">__DATEN__</script>
+
+<script id="kern">
+"use strict";
+/* Kern: wertet eine Szene zu einer Zeit aus (nichts wird gerechnet, nur nachgeschlagen) und zeichnet den Zustand. Ohne DOM benutzbar.
+   Zeiten sind Zeiten des Laufs in Bedienzeiten. Ein Fahrzeug ist unterwegs von seiner Fahrplanzeit bis zur Ankunft (an), wartet von der Ankunft bis zum Bedienbeginn (be),
+   wird bedient bis zum Bedienende (en); die Ereignisse zählen ab ihrer Zeit (≤ t). */
+var Kern = (function () {
+  /* Palette nach Okabe und Ito (sieben Farben; die achte, #882255, ist ergänzt; nicht auf Farbenblindheit geprüft); die Farbe unterscheidet nur benachbarte Pulks, jeder Pulk hat sein eigenes Dreieck im Zeitstrahl. */
+  var FARBEN = ["#0072B2", "#E69F00", "#009E73", "#CC79A7", "#56B4E9", "#D55E00", "#F0E442", "#882255"];
+
+  function klemme(x, a, b) { return Math.max(a, Math.min(b, x)); }
+  function farbe(pulk) { return FARBEN[pulk % FARBEN.length]; }
+  function textFarbe(hex) {
+    var r = parseInt(hex.substr(1, 2), 16), g = parseInt(hex.substr(3, 2), 16), b = parseInt(hex.substr(5, 2), 16);
+    return (0.299 * r + 0.587 * g + 0.114 * b) > 150 ? "#000000" : "#ffffff";
+  }
+  function de(x, nd) { return x.toFixed(nd).replace(".", ","); }
+  function sortiert(liste) { return liste.sort(function (a, b) { return a - b; }); }
+
+  function vorbereiten(sz) {
+    if (sz._bereit) { return sz; }
+    var ereignisse = [];
+    sz.fahrzeuge.forEach(function (f) {
+      [f.an, f.be, f.en].forEach(function (x) { if (x !== null && x >= sz.von && x < sz.bis) { ereignisse.push(x - sz.von); } });
+    });
+    sortiert(ereignisse);
+    sz._ereignisse = ereignisse.filter(function (x, i) { return i === 0 || x !== ereignisse[i - 1]; });
+    sz._dauer = sz.bis - sz.von;
+    sz._bereit = true;
+    return sz;
+  }
+
+  // ---------------------------------------------------------------- Auswertung
+  function auswerten(sz, t) {
+    vorbereiten(sz);
+    var c = sz.kopf.c, i;
+    t = klemme(t, sz.von, sz.bis);
+    var z = { t: t, unterwegs: [], schlange: [], bedienung: [], zaehler: null, jetzt: null };
+    for (i = 0; i < c; i++) { z.bedienung.push(null); }
+    var zz = { angekommen: 0, begonnen: 0, fertig: 0, wartezeitSumme: 0, mitWartezeit: 0 };
+    sz.fahrzeuge.forEach(function (f) {
+      if (f.an !== null && f.an >= sz.von && f.an <= t) { zz.angekommen++; }
+      if (f.be !== null && f.be >= sz.von && f.be <= t) {
+        zz.begonnen++;
+        zz.wartezeitSumme += f.be - f.an;
+        if (f.be > f.an) { zz.mitWartezeit++; }
+      }
+      if (f.en !== null && f.en >= sz.von && f.en <= t) { zz.fertig++; }
+      if (f.soll > t) { return; }
+      if (f.an === null || f.an > t) { z.unterwegs.push(f); return; }
+      if (f.be === null || f.be > t) { z.schlange.push(f); return; }
+      if (f.en === null || f.en > t) { z.bedienung[f.bed] = f; }
+    });
+    z.schlange.sort(function (a, b) { return a.k - b.k; });
+    zz.wartezeitMittel = zz.begonnen > 0 ? zz.wartezeitSumme / zz.begonnen : 0;
+    z.zaehler = zz;
+    var belegt = 0;
+    z.bedienung.forEach(function (f) { if (f) { belegt++; } });
+    z.jetzt = { schlange: z.schlange.length, unterwegs: z.unterwegs.length, belegt: belegt, erster: z.schlange.length ? t - z.schlange[0].an : 0 };
+    return z;
+  }
+
+  function beschreibung(sz, z) {
+    var zz = z.zaehler, j = z.jetzt;
+    return "Angekommen " + zz.angekommen + ", Bedienung begonnen " + zz.begonnen + ", fertig " + zz.fertig + ", mittlere Wartezeit " + de(zz.wartezeitMittel, 2) +
+      ". Jetzt: unterwegs " + j.unterwegs + ", in der Warteschlange " + j.schlange + (j.schlange ? ", der Erste wartet seit " + de(j.erster, 2) : "") +
+      ", Bediener belegt " + j.belegt + " von " + sz.kopf.c + ".";
+  }
+
+  // ---------------------------------------------------------------- Farben
+  function palette(dunkel) {
+    if (dunkel) {
+      return { bg: "#171c24", text: "#e8edf3", muted: "#aeb8c6", achse: "#6c7a8f", boxFill: "#1d232c", boxLine: "#6c7a8f", jetzt: "#ff7b72", vergangen: "rgba(255,255,255,0.05)",
+        balken: "#4cc38a", balkenGrund: "#3a4658", rand: "rgba(255,255,255,0.65)" };
+    }
+    return { bg: "#ffffff", text: "#1a1f26", muted: "#46505e", achse: "#7b8798", boxFill: "#f3f5f8", boxLine: "#7b8798", jetzt: "#c1272d", vergangen: "rgba(0,0,0,0.04)",
+      balken: "#1a7f37", balkenGrund: "#cfd6df", rand: "rgba(0,0,0,0.6)" };
+  }
+
+  // ---------------------------------------------------------------- Geometrie
+  var SCHRIFT = "system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif";
+  function hoehe(w) { return Math.round(Math.max(390, w * 0.74)); }
+  function geometrie(w, h, sz) {
+    var ml = 62, mr = 12, schrift = klemme(w * 0.021, 10.5, 13), r = klemme(w * 0.0125, 4, 7.5);
+    var oben = 112, gap = 18, bx = 8, bw = w - 16;
+    var wl = Math.round(bw * 0.27), wr = Math.round(bw * 0.27), wm = bw - wl - wr - 2 * gap;
+    return { w: w, h: h, ml: ml, mr: mr, x0: ml, x1: w - mr, yA: 38, yB: 74, yAchse: 96, oben: oben, hz: h - oben - 8, schrift: schrift, r: r,
+      links: { x: bx, w: wl }, mitte: { x: bx + wl + gap, w: wm }, rechts: { x: bx + wl + gap + wm + gap, w: wr }, gap: gap };
+  }
+  function xZeit(g, sz, zeit) { return g.x0 + (klemme(zeit, sz.von, sz.bis) - sz.von) / (sz.bis - sz.von) * (g.x1 - g.x0); }
+  function schritt(dauer) {
+    var kandidaten = [1, 2, 5, 10, 20, 50, 100];
+    for (var i = 0; i < kandidaten.length; i++) { if (dauer / kandidaten[i] <= 9) { return kandidaten[i]; } }
+    return 100;
+  }
+
+  // ---------------------------------------------------------------- Zeichnen
+  function text(ctx, s, x, y, ausr, schrift, farbe, fett) {
+    ctx.font = (fett ? "bold " : "") + schrift + "px " + SCHRIFT;
+    ctx.textAlign = ausr;
+    ctx.textBaseline = "middle";
+    ctx.fillStyle = farbe;
+    ctx.fillText(s, x, y);
+  }
+  function punkt(ctx, x, y, r, pulk, pal, gefuellt) {
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, 2 * Math.PI);
+    if (gefuellt) {
+      ctx.fillStyle = farbe(pulk);
+      ctx.fill();
+      ctx.lineWidth = 1;
+      ctx.strokeStyle = pal.rand;
+      ctx.stroke();
+    } else {
+      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = farbe(pulk);
+      ctx.stroke();
+    }
+  }
+  function dreieck(ctx, x, y, r, pulk, pal, voll) {
+    ctx.save();
+    ctx.globalAlpha = voll ? 1 : 0.4;
+    ctx.beginPath();
+    ctx.moveTo(x - r, y - r * 0.9);
+    ctx.lineTo(x + r, y - r * 0.9);
+    ctx.lineTo(x, y + r * 0.9);
+    ctx.closePath();
+    ctx.fillStyle = farbe(pulk);
+    ctx.fill();
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = pal.rand;
+    ctx.stroke();
+    ctx.restore();
+  }
+  function kasten(ctx, x, y, w, h, pal) {
+    ctx.fillStyle = pal.boxFill;
+    ctx.fillRect(x, y, w, h);
+    ctx.strokeStyle = pal.boxLine;
+    ctx.lineWidth = 1;
+    ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
+  }
+  function pfeil(ctx, x, y, pal) {
+    ctx.fillStyle = pal.muted;
+    ctx.beginPath();
+    ctx.moveTo(x - 5, y - 7);
+    ctx.lineTo(x + 5, y);
+    ctx.lineTo(x - 5, y + 7);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  function zeichneZeitstrahl(ctx, g, sz, z, pal) {
+    var t = z.t, xj = xZeit(g, sz, t), i;
+    ctx.fillStyle = pal.vergangen;
+    ctx.fillRect(g.x0, 10, Math.max(0, xj - g.x0), g.yAchse - 4);
+    text(ctx, "Fahrplan", g.ml - 8, g.yA, "right", g.schrift, pal.text, false);
+    text(ctx, "Ankunft", g.ml - 8, g.yB, "right", g.schrift, pal.text, false);
+    ctx.strokeStyle = pal.achse;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(g.x0, g.yAchse);
+    ctx.lineTo(g.x1, g.yAchse);
+    var st = schritt(sz.bis - sz.von), t0 = Math.ceil(sz.von / st) * st;
+    for (var tt = t0; tt <= sz.bis + 1e-9; tt += st) {
+      var x = xZeit(g, sz, tt);
+      ctx.moveTo(x, g.yAchse);
+      ctx.lineTo(x, g.yAchse + 4);
+    }
+    ctx.stroke();
+    for (tt = t0; tt <= sz.bis + 1e-9; tt += st) { text(ctx, de(tt, 0), xZeit(g, sz, tt), g.yAchse + 12, "center", g.schrift - 1, pal.muted, false); }
+    text(ctx, "Zeit", g.ml - 8, g.yAchse + 12, "right", g.schrift - 1, pal.muted, false);
+    // Linien von der Fahrplanzeit zur Ankunft (nur für Fahrzeuge, deren Fahrplanzeit erreicht ist), dann Dreiecke, dann Punkte
+    var gesehen = {};
+    sz.fahrzeuge.forEach(function (f) {
+      if (f.soll > t) { return; }
+      var xs = xZeit(g, sz, f.soll);
+      if (f.an !== null && f.an >= sz.von) {
+        var xa = xZeit(g, sz, f.an);
+        ctx.save();
+        ctx.globalAlpha = f.an <= t ? 0.55 : 0.3;
+        ctx.strokeStyle = farbe(f.pulk);
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(xs, g.yA + 6);
+        ctx.lineTo(xa, g.yB - 4);
+        ctx.stroke();
+        ctx.restore();
+      }
+    });
+    sz.fahrzeuge.forEach(function (f) {
+      if (f.soll < sz.von || f.soll >= sz.bis || gesehen[f.pulk]) { return; }
+      gesehen[f.pulk] = true;
+      dreieck(ctx, xZeit(g, sz, f.soll), g.yA, 5, f.pulk, pal, f.soll <= t);
+      if (sz.kopf.m > 1 && sz.kopf.takt / (sz.bis - sz.von) * (g.x1 - g.x0) >= 30) { text(ctx, "\u00d7" + sz.kopf.m, xZeit(g, sz, f.soll), g.yA - 14, "center", g.schrift - 1, pal.muted, false); }
+    });
+    var pr = klemme(g.w * 0.0065, 2.4, 4);
+    sz.fahrzeuge.forEach(function (f) {
+      if (f.soll > t || f.an === null || f.an < sz.von) { return; }
+      punkt(ctx, xZeit(g, sz, f.an), g.yB, pr, f.pulk, pal, f.an <= t);
+    });
+    // jetzt
+    ctx.strokeStyle = pal.jetzt;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(xj, 12);
+    ctx.lineTo(xj, g.yAchse + 2);
+    ctx.stroke();
+    var kopfPulk = sz.fahrzeuge.length;
+    if (kopfPulk) { text(ctx, "t = " + de(t, 1), Math.min(g.x1 - 22, Math.max(g.x0 + 22, xj)), 8, "center", g.schrift - 1, pal.jetzt, true); }
+  }
+
+  function raster(ctx, box, y0, liste, g, pal, vonRechts) {
+    var d = 2 * g.r + 3, spalten = Math.max(1, Math.floor((box.w - 12) / d)), zeilen = Math.max(1, Math.floor((g.hz - y0 - 8) / d)), kap = spalten * zeilen;
+    var zeigen = liste.length > kap ? kap - 1 : liste.length, i;
+    for (i = 0; i < zeigen; i++) {
+      var sp = i % spalten, ze = Math.floor(i / spalten);
+      var x = vonRechts ? box.x + box.w - 6 - d * (sp + 0.5) : box.x + 6 + d * (sp + 0.5);
+      punkt(ctx, x, g.oben + y0 + d * (ze + 0.5), g.r, liste[i].pulk, pal, true);
+    }
+    if (liste.length > zeigen) {
+      var sp2 = zeigen % spalten, ze2 = Math.floor(zeigen / spalten);
+      var x2 = vonRechts ? box.x + box.w - 6 - d * (sp2 + 0.5) : box.x + 6 + d * (sp2 + 0.5);
+      text(ctx, "+" + (liste.length - zeigen), x2, g.oben + y0 + d * (ze2 + 0.5), "center", g.schrift - 1, pal.text, true);
+    }
+  }
+
+  function zeichneFeld(ctx, w, h, sz, z, pal, opt) {
+    var g = geometrie(w, h, sz), c = sz.kopf.c, i;
+    ctx.fillStyle = pal.bg;
+    ctx.fillRect(0, 0, w, h);
+    zeichneZeitstrahl(ctx, g, sz, z, pal);
+    // Quelle: unterwegs
+    var L = g.links, M = g.mitte, R = g.rechts;
+    kasten(ctx, L.x, g.oben, L.w, g.hz, pal);
+    text(ctx, "Unterwegs: " + z.unterwegs.length, L.x + 6, g.oben + 11, "left", g.schrift, pal.text, true);
+    text(ctx, L.w >= 110 ? "Fahrplanzeit vorbei" : "Zeit vorbei", L.x + 6, g.oben + 11 + g.schrift + 2, "left", g.schrift - 1, pal.muted, false);
+    raster(ctx, L, 2 * g.schrift + 22, z.unterwegs, g, pal, false);
+    // Warteschlange
+    kasten(ctx, M.x, g.oben, M.w, g.hz, pal);
+    text(ctx, "Warteschlange: " + z.schlange.length, M.x + 6, g.oben + 11, "left", g.schrift, pal.text, true);
+    text(ctx, z.schlange.length ? (M.w >= 130 ? "Erster wartet seit " : "Erster seit ") + de(z.jetzt.erster, 2) : "leer", M.x + 6, g.oben + 11 + g.schrift + 2, "left", g.schrift - 1, pal.muted, false);
+    raster(ctx, M, 2 * g.schrift + 22, z.schlange, g, pal, true);
+    // Bediener
+    kasten(ctx, R.x, g.oben, R.w, g.hz, pal);
+    text(ctx, R.w >= 140 ? "Bediener: " + z.jetzt.belegt + " von " + c + " belegt" : "Bediener " + z.jetzt.belegt + "/" + c, R.x + 5, g.oben + 11, "left", g.schrift - 1, pal.text, true);
+    var zeile = Math.min(78, (g.hz - 30) / c), y;
+    for (i = 0; i < c; i++) {
+      y = g.oben + 26 + i * zeile;
+      var f = z.bedienung[i], bh = zeile - 6;
+      ctx.strokeStyle = pal.boxLine;
+      ctx.lineWidth = 1;
+      ctx.strokeRect(R.x + 4.5, y + 0.5, R.w - 9, bh);
+      text(ctx, "B" + (i + 1), R.x + 8, y + 10, "left", g.schrift, pal.text, true);
+      if (f) {
+        punkt(ctx, R.x + R.w - 8 - g.r, y + 10, g.r + 1, f.pulk, pal, true);
+        var fort = f.en === null ? 0 : klemme((z.t - f.be) / (f.en - f.be), 0, 1);
+        ctx.fillStyle = pal.balkenGrund;
+        ctx.fillRect(R.x + 8, y + bh - 10, R.w - 16, 5);
+        ctx.fillStyle = pal.balken;
+        ctx.fillRect(R.x + 8, y + bh - 10, (R.w - 16) * (f.en === null ? 0.04 : Math.max(fort, 0.04)), 5);
+        if (bh > 38) { text(ctx, "wartete " + de(f.be - f.an, 2), R.x + 8, y + bh - 20, "left", g.schrift - 2, pal.muted, false); }
+      } else {
+        text(ctx, "frei", R.x + R.w / 2, y + bh / 2 + 4, "center", g.schrift, pal.muted, false);
+      }
+    }
+    pfeil(ctx, L.x + L.w + g.gap / 2, g.oben + g.hz / 2, pal);
+    pfeil(ctx, M.x + M.w + g.gap / 2, g.oben + g.hz / 2, pal);
+  }
+
+  /* Symbole der Legende (kleine Zeichenflächen) */
+  function symbol(ctx, art, w, h, pal) {
+    ctx.fillStyle = pal.bg;
+    ctx.fillRect(0, 0, w, h);
+    var cx = w / 2, cy = h / 2;
+    switch (art) {
+      case "dreieck": dreieck(ctx, cx, cy, 6, 1, pal, true); break;
+      case "punkt-da": punkt(ctx, cx, cy, 5, 1, pal, true); break;
+      case "punkt-unterwegs": punkt(ctx, cx, cy, 5, 1, pal, false); break;
+      case "linie":
+        ctx.strokeStyle = farbe(1); ctx.globalAlpha = 0.7; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(cx - 14, cy - 8); ctx.lineTo(cx + 12, cy + 8); ctx.stroke(); ctx.globalAlpha = 1;
+        break;
+      case "jetzt": ctx.strokeStyle = pal.jetzt; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(cx, 3); ctx.lineTo(cx, h - 3); ctx.stroke(); break;
+      case "schlange":
+        [0, 1, 2].forEach(function (n) { punkt(ctx, cx + 12 - n * 11, cy, 4.5, n, pal, true); });
+        break;
+      case "bediener-arbeitet":
+        ctx.strokeStyle = pal.boxLine; ctx.lineWidth = 1; ctx.strokeRect(cx - 17.5, cy - 11.5, 35, 23);
+        punkt(ctx, cx + 9, cy - 4, 4, 2, pal, true);
+        ctx.fillStyle = pal.balkenGrund; ctx.fillRect(cx - 14, cy + 4, 28, 4); ctx.fillStyle = pal.balken; ctx.fillRect(cx - 14, cy + 4, 16, 4);
+        break;
+      case "bediener-frei":
+        ctx.strokeStyle = pal.boxLine; ctx.lineWidth = 1; ctx.strokeRect(cx - 17.5, cy - 11.5, 35, 23);
+        text(ctx, "frei", cx, cy, "center", 10, pal.muted, false);
+        break;
+      default: break;
+    }
+  }
+
+  return {
+    FARBEN: FARBEN, farbe: farbe, textFarbe: textFarbe, de: de, vorbereiten: vorbereiten, auswerten: auswerten, beschreibung: beschreibung, palette: palette, geometrie: geometrie,
+    hoehe: hoehe, zeichneFeld: zeichneFeld, symbol: symbol
+  };
+})();
+if (typeof module !== "undefined" && module.exports) { module.exports = Kern; }
+</script>
+
+<script id="ui">
+"use strict";
+(function () {
+  if (typeof document === "undefined") { return; }
+  var DATEN = JSON.parse(document.getElementById("daten").textContent);
+  var DUNKEL = !!DATEN.dunkel;
+  if (DUNKEL) { document.documentElement.classList.add("dunkel"); }
+  var DAUER = Math.min.apply(null, DATEN.felder.map(function (f) { return f.szene.bis - f.szene.von; }));
+  var SCHRITT_REGLER = 10;                                   // Reglerstufen je Bedienzeit
+  var LEGENDE = [
+    ["dreieck", "Fahrplanzeit eines Pulks (Dreieck, Farbe = Pulk)"], ["punkt-da", "Fahrzeug ist angekommen (Punkt)"],
+    ["punkt-unterwegs", "Fahrzeug ist noch unterwegs (hohler Punkt)"], ["linie", "Linie = Verspätung (von der Fahrplanzeit zur Ankunft)"],
+    ["jetzt", "Jetzt (roter Strich im Zeitstrahl)"], ["schlange", "Warteschlange (Erster rechts)"],
+    ["bediener-arbeitet", "Bediener arbeitet (Balken = Fortschritt)"], ["bediener-frei", "Bediener frei"]
+  ];
+  var KACHELN = [
+    ["angekommen", "angekommen"], ["begonnen", "Bedienung begonnen"], ["fertig", "fertig bedient"], ["wartezeitMittel", "mittlere Wartezeit"],
+    ["schlange", "Warteschlange jetzt"], ["unterwegs", "unterwegs jetzt"], ["erster", "Erster wartet seit"], ["belegt", "Bediener belegt"]
+  ];
+  var reduziert = typeof window.matchMedia === "function" && !!window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var S = { s: 0, spielt: false, tempo: reduziert ? 1 : 4, felder: [], letzteMs: null, schmutzig: true, srLetzt: 0, sprungMs: 0 };
+
+  function $(id) { return document.getElementById(id); }
+  function el(tag, attrs, text) {
+    var e = document.createElement(tag);
+    if (attrs) { Object.keys(attrs).forEach(function (k) { e.setAttribute(k, attrs[k]); }); }
+    if (text !== undefined && text !== null) { e.textContent = text; }
+    return e;
+  }
+  function setzeText(knoten, text) { if (knoten._t !== text) { knoten._t = text; knoten.textContent = text; } }
+  function zeitText() {
+    return S.s <= 0 ? "Anfang" : "Zeit " + Kern.de(S.s, 1) + " von " + Kern.de(DAUER, 0);
+  }
+  function ereignisse() {
+    var alle = [];
+    S.felder.forEach(function (f) { alle = alle.concat(f.sz._ereignisse); });
+    alle.sort(function (a, b) { return a - b; });
+    return alle.filter(function (x, i) { return i === 0 || x !== alle[i - 1]; });
+  }
+
+  function baueFeld(daten) {
+    var sz = Kern.vorbereiten(daten.szene);
+    var wurzel = el("section", { "class": "feld" });
+    wurzel.appendChild(el("h2", null, daten.titel));
+    var liste = el("div", { "class": "zaehler" }), zahlen = {};
+    KACHELN.forEach(function (kachel) {
+      var d = el("div"), b = el("b", null, "0"), n = el("span", null, kachel[1]);
+      d.appendChild(b); d.appendChild(n); liste.appendChild(d);
+      zahlen[kachel[0]] = b;
+    });
+    wurzel.appendChild(liste);
+    var leinwand = el("canvas", { "class": "leinwand", role: "img", tabindex: "0", "aria-label": "Draufsicht des Knotens mit Fahrplan und Verspätung: " + daten.titel });
+    leinwand.textContent = "Draufsicht des Knotens; der Stand steht im Absatz für Screenreader.";
+    wurzel.appendChild(leinwand);
+    return { sz: sz, titel: daten.titel, wurzel: wurzel, zahlen: zahlen, leinwand: leinwand, ctx: leinwand.getContext("2d"), breite: 0, z: null };
+  }
+  function groesse(f) {
+    var w = Math.floor(f.leinwand.clientWidth || 0);
+    if (!w) { return false; }
+    var h = Kern.hoehe(w), dpr = window.devicePixelRatio || 1;
+    if (w !== f.breite || dpr !== f.dpr) {
+      f.breite = w; f.dpr = dpr; f.hoehe = h;
+      f.leinwand.width = Math.round(w * dpr);
+      f.leinwand.height = Math.round(h * dpr);
+      f.leinwand.style.height = h + "px";
+    }
+    return true;
+  }
+  function zeichneAlles() {
+    var pal = Kern.palette(DUNKEL);
+    S.felder.forEach(function (f) {
+      if (!groesse(f)) { return; }
+      f.ctx.setTransform(f.dpr, 0, 0, f.dpr, 0, 0);
+      var z = Kern.auswerten(f.sz, f.sz.von + S.s);
+      Kern.zeichneFeld(f.ctx, f.breite, f.hoehe, f.sz, z, pal, { reduziert: reduziert });
+      f.z = z;
+      var zz = z.zaehler, jj = z.jetzt;
+      setzeText(f.zahlen.angekommen, String(zz.angekommen)); setzeText(f.zahlen.begonnen, String(zz.begonnen)); setzeText(f.zahlen.fertig, String(zz.fertig));
+      setzeText(f.zahlen.wartezeitMittel, Kern.de(zz.wartezeitMittel, 2)); setzeText(f.zahlen.schlange, String(jj.schlange)); setzeText(f.zahlen.unterwegs, String(jj.unterwegs));
+      setzeText(f.zahlen.erster, jj.schlange ? Kern.de(jj.erster, 2) : "–"); setzeText(f.zahlen.belegt, jj.belegt + " von " + f.sz.kopf.c);
+    });
+  }
+  function srAktualisieren(erzwingen) {
+    var jetzt = Date.now();
+    if (!erzwingen && jetzt - S.srLetzt < 2000) { return; }
+    S.srLetzt = jetzt;
+    var teile = [zeitText() + " im Ausschnitt."];
+    S.felder.forEach(function (f) { if (f.z) { teile.push(f.titel + ": " + Kern.beschreibung(f.sz, f.z)); } });
+    setzeText($("sr-text"), teile.join(" "));
+  }
+  function zeigeSteuerung() {
+    var r = $("regler");
+    r.value = String(Math.round(S.s * SCHRITT_REGLER));
+    r.setAttribute("aria-valuetext", zeitText());
+    setzeText($("zeit-text"), zeitText());
+    setzeText($("b-spiel"), S.spielt ? "Pause" : "Abspielen");
+  }
+  function setzeS(s) { S.s = Math.max(0, Math.min(DAUER, s)); S.schmutzig = true; }
+  function zumEreignis(richtung) {
+    var liste = ereignisse(), eps = 1e-9, ziel = richtung > 0 ? DAUER : 0, i;
+    if (richtung > 0) {
+      for (i = 0; i < liste.length; i++) { if (liste[i] > S.s + eps) { ziel = liste[i]; break; } }
+    } else {
+      for (i = liste.length - 1; i >= 0; i--) { if (liste[i] < S.s - eps) { ziel = liste[i]; break; } }
+    }
+    setzeS(ziel);
+  }
+  function spielen(ein) {
+    S.spielt = !!ein;
+    if (S.spielt && S.s >= DAUER) { S.s = 0; }
+    S.letzteMs = null;
+    S.sprungMs = 0;
+    S.schmutzig = true;
+  }
+  function tempoWahl(richtung) {
+    var sel = $("tempo"), n = sel.children.length, idx = -1, i;
+    for (i = 0; i < n; i++) { if (String(sel.children[i].value) === String(S.tempo)) { idx = i; } }
+    idx = Math.max(0, Math.min(n - 1, idx + richtung));
+    S.tempo = Number(sel.children[idx].value);
+    sel.value = String(S.tempo);
+  }
+  function schritt(ms) {
+    if (S.spielt) {
+      if (S.letzteMs !== null) {
+        var dt = Math.min(0.25, (ms - S.letzteMs) / 1000);
+        if (reduziert) {                                     // ohne Bewegung: von Ereignis zu Ereignis, so schnell wie das Tempo es sagt
+          S.sprungMs += dt * 1000;
+          if (S.sprungMs >= 1000 / Math.max(1, S.tempo)) { S.sprungMs = 0; zumEreignis(1); if (S.s >= DAUER) { S.spielt = false; } }
+        } else {
+          S.s += dt * S.tempo;
+          if (S.s >= DAUER) { S.s = DAUER; S.spielt = false; }
+        }
+        S.schmutzig = true;
+      }
+      S.letzteMs = ms;
+    } else {
+      S.letzteMs = null;
+    }
+    if (S.schmutzig) {
+      S.schmutzig = false;
+      zeichneAlles();
+      zeigeSteuerung();
+      srAktualisieren(!S.spielt);
+    }
+    window.requestAnimationFrame(schritt);
+  }
+  function zeichneLegende() {
+    if (!$("legendenkasten").open) { return; }
+    var pal = Kern.palette(DUNKEL), cs = $("legende").querySelectorAll("canvas");
+    for (var i = 0; i < cs.length; i++) {
+      var c = cs[i], ctx = c.getContext("2d"), dpr = window.devicePixelRatio || 1;
+      c.width = Math.round(44 * dpr); c.height = Math.round(30 * dpr);
+      c.style.width = "44px"; c.style.height = "30px";
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      Kern.symbol(ctx, c.getAttribute("data-art"), 44, 30, pal);
+    }
+  }
+
+  // Streamlit misst die Höhe des Rahmens so, dass er nur wachsen kann. Wird der Inhalt flacher (breiteres Fenster, zugeklappte Legende), bliebe darunter Leerraum;
+  // darum meldet die Seite ihre Inhaltshöhe zusätzlich selbst.
+  function meldeHoeheAnStreamlit() {
+    var eltern = window.parent;
+    if (!eltern || eltern === window || typeof ResizeObserver === "undefined") { return; }
+    new ResizeObserver(function () {
+      window.setTimeout(function () {
+        var kasten = document.body.getBoundingClientRect();
+        if (kasten.height > 0) {
+          eltern.postMessage({ type: "streamlit:iframe:setSize", width: Math.ceil(kasten.width), height: Math.ceil(kasten.height) }, "*");
+        }
+      }, 0);
+    }).observe(document.body);
+  }
+
+  function start() {
+    var felder = $("felder");
+    if (DATEN.felder.length > 1) { felder.classList.add("zwei"); }
+    DATEN.felder.forEach(function (d) { var f = baueFeld(d); felder.appendChild(f.wurzel); S.felder.push(f); });
+    var ul = $("legende");
+    LEGENDE.forEach(function (eintrag) {
+      var li = el("li");
+      li.appendChild(el("canvas", { width: "44", height: "30", "aria-hidden": "true", "data-art": eintrag[0] }));
+      li.appendChild(el("span", null, eintrag[1]));
+      ul.appendChild(li);
+    });
+    $("tempo").value = String(S.tempo);
+    $("legendenkasten").addEventListener("toggle", zeichneLegende);
+    $("regler").max = String(Math.round(DAUER * SCHRITT_REGLER));
+    $("tempo").addEventListener("change", function () { S.tempo = Number($("tempo").value); S.letzteMs = null; });
+    $("b-anfang").addEventListener("click", function () { setzeS(0); });
+    $("b-zurueck").addEventListener("click", function () { zumEreignis(-1); });
+    $("b-vor").addEventListener("click", function () { zumEreignis(1); });
+    $("b-spiel").addEventListener("click", function () { spielen(!S.spielt); });
+    $("regler").addEventListener("input", function () { setzeS(Number($("regler").value) / SCHRITT_REGLER); });
+    document.addEventListener("keydown", function (ev) {
+      var tg = ev.target, tag = tg && tg.tagName ? tg.tagName : "", taste = ev.key;
+      if (ev.ctrlKey || ev.metaKey || ev.altKey) { return; }
+      if (taste === " " || ev.code === "Space") {
+        if (tag === "BUTTON" || tag === "SELECT" || tag === "SUMMARY") { return; }
+        ev.preventDefault(); spielen(!S.spielt);
+      } else if (taste === "ArrowLeft" || taste === "ArrowRight") {
+        if (tag === "INPUT" || tag === "SELECT") { return; }
+        ev.preventDefault();
+        if (ev.shiftKey) { setzeS(S.s + (taste === "ArrowLeft" ? -1 : 1)); } else { zumEreignis(taste === "ArrowLeft" ? -1 : 1); }
+      } else if (taste === "Home" || taste === "End") {
+        if (tag === "INPUT" || tag === "SELECT") { return; }
+        ev.preventDefault(); setzeS(taste === "Home" ? 0 : DAUER);
+      } else if (taste === "+" || taste === "-") {
+        if (tag === "SELECT") { return; }
+        ev.preventDefault(); tempoWahl(taste === "+" ? 1 : -1);
+      }
+    });
+    var neu = function () { S.schmutzig = true; };
+    if (typeof ResizeObserver !== "undefined") {
+      var ro = new ResizeObserver(neu);
+      S.felder.forEach(function (f) { ro.observe(f.leinwand); });
+    }
+    window.addEventListener("resize", neu);
+    meldeHoeheAnStreamlit();
+    zeigeSteuerung();
+    zeichneAlles();
+    window.requestAnimationFrame(schritt);
+  }
+  start();
+})();
+</script>
+</body>
+</html>
