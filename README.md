@@ -2,8 +2,6 @@
 
 **[→ Demo live ausprobieren](https://sebastianhanisch-verspaetung-am-fahrplan-demo.streamlit.app/)**
 
-*Noch nicht deployt: Das ist die geplante Adresse; bis zum Deploy führt sie ins Leere.*
-
 Konzepte-Demo für die Website „Sebastian Hanisch – Operations Research und Machine Learning“. Sie gehört zu einer Reihe über die **Quelle eines Knotens mit Warteschlange**
 (Fahrplan, Pulk, Verspätung statt zufälliger Ankünfte); die Reihe ist noch nicht auf der Website eingebunden. **Alle Anlagenwerte sind angenommen:** ein Knoten mit 1 bis 4 gleichen Bedienern,
 Zeiten in Bedienzeiten statt Minuten, keine Betriebsdaten.
