@@ -80,5 +80,5 @@ Protokoll bitgleich zu den Wartezeiten des Kerns; Hash einer Referenzszene gegen
 
 ## 6. Stand der Prüfungen
 
-Windows: alle Tests der Demo grün (Zahl in der README). Nicht geprüft: ein Linux-Lauf (der Hash der Referenzszene ist nur unter Windows 11 mit Python 3.14 und numpy 2.5 gerechnet), ein echter Browser außer einer Sichtprüfung im Browser-Pane
+Windows: alle Tests der Demo grün (Zahl in der README); die CI unter Linux (Ubuntu, Python 3.12) führt sie ebenfalls aus, darunter den Hash der Referenzszene. Nicht geprüft: ein echter Browser außer einer Sichtprüfung im Browser-Pane
 (Standardeinstellung, dunkles Design, beide Felder), die Lesbarkeit der Palette für Farbenblinde (jeder Pulk hat zusätzlich sein eigenes Dreieck im Zeitstrahl und die Zahl der Fahrzeuge; eine Simulation der Farbwahrnehmung wurde nicht gerechnet).

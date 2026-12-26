@@ -63,9 +63,9 @@ with st.container(key="kopf"):
 st.markdown(
     """
 Ein **Knoten** mit Warteschlange (*c* gleiche Bediener, wer zuerst kommt, wird zuerst bedient) wird nach einem **Fahrplan** beschickt: ein Fahrzeug je Fahrplanzeit oder ein **Pulk** von *m* Fahrzeugen
-gleichzeitig, bei gleicher Tagesmenge. Dann kommt jedes Fahrzeug **später als geplant**, nie früher. **Hilft das der Wartezeit oder schadet es?** Im Modell hängt das vom Fahrplan ab:
-dem Einzelfahrplan nützt Verspätung nicht (seine Wartezeit steigt mit ihr), einem Pulk ab *m* = 4 hilft bei exponentieller Verspätung eine kleine (gemessen bei Last 85 %, 2 Bedienern: *m* = 4 um 21 %, *m* = 16 um 63 % kürzere Wartezeit; Deutung: Sie zieht ihn auseinander). Neu ist daran nur die **Kurve über Pulkgröße und Last** und der **Gegenbefund zum Einzelfahrplan**,
-nicht der Effekt selbst. **Alle Anlagenwerte sind angenommen** (Bedienzeiten statt Minuten, keine Betriebsdaten).
+gleichzeitig, bei gleicher Tagesmenge. Dann kommt jedes Fahrzeug **später als geplant**, nie früher. **Hilft das der Wartezeit oder schadet es?** Im Modell hängt das vom Fahrplan ab (gemessen bei Last 85 %, 2 Bedienern, Erlang-2-Bedienzeit und exponentieller Verspätung):
+dem Einzelfahrplan nützt Verspätung nicht (seine Wartezeit steigt mit ihr), einem Pulk ab *m* = 4 hilft eine kleine (*m* = 4 um 21 %, *m* = 16 um 63 % kürzere Wartezeit; Deutung: Sie zieht ihn auseinander). Dass Verspätung Spitzen verschmiert, zeigt schon die `gate-demo` (siehe Abgrenzung); hier kommen die **Kurve über Pulkgröße und Last** und der **Gegenbefund zum Einzelfahrplan** dazu.
+**Alle Anlagenwerte sind angenommen** (Bedienzeiten statt Minuten, keine Betriebsdaten).
 
 **Abgrenzung:** [`gate-demo`](https://github.com/sebastian-hanisch/gate-demo) vergleicht Terminsystem und freie Anfahrt und nennt schon, dass Verspätung die Spitzen verschmiert;
 [`robuste-kaiplatz-demo`](https://github.com/sebastian-hanisch/robuste-kaiplatz-demo) fragt, wie man auf verspätete Schiffe **reagiert** (Puffer, Neuplanung); hier gibt es keinen Eingriff, die Verspätung ist nur
@@ -238,8 +238,8 @@ with st.expander("📐 Mathematische Formulierung"):
 **Keine geschlossene Lösung.** Für einen Fahrplan mit zufälliger Verspätung gibt es hier keine Formel für $\bar W$; die Kurven sind Simulation (40 Läufe, SplitMix64). Geprüft wird die Simulation an anderer Stelle: gegen eine getrennte Ereignissimulation (bitgleich),
 gegen von Hand gerechnete Mini-Instanzen und, für zufällige Ankünfte, gegen die Standardformeln der Warteschlangentheorie (Erlang C bei exponentieller Bedienung, Pollaczek-Chintschin bei einem Bediener).
 
-**Literatur.** Die Formeln von Erlang C und Pollaczek-Chintschin sind Standardwissen der Warteschlangentheorie; eine Quelle mit Seite wurde für diese Demo nicht eingesehen. Eine Literaturstelle zum Einfluss der Unpünktlichkeit auf die Wartezeit
-wurde ebenfalls nicht eingesehen: Die Aussagen dieser Demo sind Modellaussagen und werden niemandem zugeschrieben.
+**Literatur.** Die Formeln von Erlang C und Pollaczek-Chintschin stehen z. B. in I. Adan und J. Resing, „Queueing Theory“ (TU Eindhoven, Fassung von 2002): M/M/c in Gl. (5.1) und (5.3), S. 44; M/G/1 in Gl. (7.14) und (7.15), S. 68. Die Aussagen dieser Demo zur
+Unpünktlichkeit sind Modellaussagen; sie sind nicht mit veröffentlichten Aussagen verglichen und werden niemandem zugeschrieben.
         """
     )
 

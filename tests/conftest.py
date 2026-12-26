@@ -12,7 +12,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 @pytest.fixture
 def pulk2():
     """Pulk 2 alle 4 Zeiteinheiten (8 Fahrzeuge, Fahrplanzeiten 4, 4, 8, 8, 12, 12, 16, 16); Bedienzeit 1, ein Bediener.
-    Handrechnung: Das zweite Fahrzeug jedes Pulks wird um d verspätet. d = 0: Wartezeiten 0 und 1, Mittel 0,5; d = 0,5: 0 und 0,5, Mittel 0,25; d >= 1: Mittel 0."""
+    Handrechnung: Das zweite Fahrzeug jedes Pulks wird um d verspätet. d = 0: Wartezeiten 0 und 1, Mittel 0,5; d = 0,5: 0 und 0,5, Mittel 0,25; 1 <= d <= 3: Mittel 0. Ab d > 3 läuft das verspätete Fahrzeug in den nächsten Pulk (d = 3,5: Mittel 0,1875)."""
     plan = np.repeat([4.0, 8.0, 12.0, 16.0], 2)
     return plan, np.ones(8)
 

@@ -13,9 +13,9 @@ def _mittel(plan, bed, c=1, verspaetung=None):
     return float(A.wartezeiten(a, bed, c)[0].mean())
 
 
-@pytest.mark.parametrize("d, erwartet", [(0.0, 0.5), (0.5, 0.25), (1.0, 0.0), (2.0, 0.0)])
+@pytest.mark.parametrize("d, erwartet", [(0.0, 0.5), (0.5, 0.25), (1.0, 0.0), (2.0, 0.0), (3.0, 0.0), (3.5, 0.1875)])
 def test_pulk_von_zwei_handrechnung(pulk2, d, erwartet):
-    """Zweites Fahrzeug jedes Pulks um d verspätet: Wartezeit des zweiten ist max(0, 1 - d), Mittel über alle 8 Fahrzeuge die Hälfte davon."""
+    """Zweites Fahrzeug jedes Pulks um d verspätet: bis d = 3 ist seine Wartezeit max(0, 1 - d), Mittel über alle 8 Fahrzeuge die Hälfte davon; bei d = 3,5 trifft es den nächsten Pulk, dessen erstes Fahrzeug 0,5 wartet (3 von 8)."""
     plan, bed = pulk2
     verspaetung = np.tile([0.0, d], 4)
     assert _mittel(plan, bed, 1, verspaetung) == pytest.approx(erwartet)

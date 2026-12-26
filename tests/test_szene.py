@@ -234,7 +234,7 @@ def test_szene_ist_deterministisch_und_hat_eine_kanonische_textform():
     assert Z.szene_hash(Z.szene_live(**{**k, "seed": k["seed"] + 1})) != Z.szene_hash(a)
 
 
-# Hash der Referenzszene (unter Windows 11, Python 3.14, numpy 2.5 gerechnet): fängt Plattformabweichungen und unbeabsichtigte Formatänderungen. Ein Linux-Lauf liegt nicht vor.
+# Hash der Referenzszene (unter Windows 11, Python 3.14, numpy 2.5 gerechnet): fängt Plattformabweichungen und unbeabsichtigte Formatänderungen. Die CI unter Linux (Python 3.12) rechnet denselben Hash.
 REFERENZ_HASH = "1cf8e57c8e80850252451c88d0d85b985a7c0a6009d0391af32d3bd5b1d6c7fa"
 
 

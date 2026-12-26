@@ -10,13 +10,13 @@ Zeiten in Bedienzeiten statt Minuten, keine Betriebsdaten.
 
 Ein Knoten (Kai, Tor, Schleuse, Sortierer) bekommt seine Fahrzeuge nach einem Fahrplan: eines je Fahrplanzeit (**Einzelfahrplan**) oder ein **Pulk** von *m* Fahrzeugen auf einmal, bei gleicher Tagesmenge.
 Dann kommt jedes Fahrzeug später als geplant. **Hilft das der Wartezeit oder schadet es?** Im Modell dieser Demo hängt es vom Fahrplan ab: Der pünktliche Einzelfahrplan ist gleichmäßiger als
-zufällige Ankünfte; Verspätung nützt ihm nicht, seine Wartezeit steigt mit der Verspätung. Ein pünktlicher Pulk wartet länger als der pünktliche Einzelfahrplan, und ab einer Pulkgröße von 4 verkürzt eine kleine Verspätung die Wartezeit deutlich (bei Last 85 %, 2 Bedienern und exponentieller Verspätung: *m* = 4 um 21 %, *m* = 16 um 63 %; Deutung: Sie zieht den Pulk auseinander; gemessen sind nur die Wartezeiten).
+zufällige Ankünfte; Verspätung nützt ihm nicht, seine Wartezeit steigt mit der Verspätung (gemessen bei Last 85 %, 2 Bedienern, Erlang-2-Bedienzeit und exponentieller Verspätung). Ein pünktlicher Pulk wartet länger als der pünktliche Einzelfahrplan, und ab einer Pulkgröße von 4 verkürzt eine kleine Verspätung die Wartezeit deutlich (bei Last 85 %, 2 Bedienern und exponentieller Verspätung: *m* = 4 um 21 %, *m* = 16 um 63 %; Deutung: Sie zieht den Pulk auseinander; gemessen sind nur die Wartezeiten).
 
 **Abgrenzung (der Effekt „Verspätung entzerrt Pulks“ ist nicht neu):**
 
 | Nachbar | Frage dort | Unterschied hier |
 |---|---|---|
-| [`gate-demo`](https://github.com/sebastian-hanisch/gate-demo) | Terminsystem gegen freie Anfahrt am Lkw-Gate; die README sagt schon, dass Verspätung die Spitzen verschmiert | dort Stoßzeitprofil und Terminsystem als Entscheidung; hier **stationäre Last** und eine abstrakte Quelle (Einzel oder Pulk). **Neu ist nur** die Kurve über Pulkgröße und Last und der Gegenbefund zum Einzelfahrplan |
+| [`gate-demo`](https://github.com/sebastian-hanisch/gate-demo) | Terminsystem gegen freie Anfahrt am Lkw-Gate; die README sagt schon, dass Verspätung die Spitzen verschmiert | dort Stoßzeitprofil und Terminsystem als Entscheidung; hier **stationäre Last** und eine abstrakte Quelle (Einzel oder Pulk). Dazu kommen die Kurve über Pulkgröße und Last und der Gegenbefund zum Einzelfahrplan |
 | [`robuste-kaiplatz-demo`](https://github.com/sebastian-hanisch/robuste-kaiplatz-demo) | Schiffe kommen später als die Fahrplan-ETA; Puffer, Neuplanung, Hellsehen am Kai (Planeingriff) | hier **kein Eingriff**: die Verspätung ist eine Streuungsquelle an einem Knoten bei fester Tagesmenge. Die Verteilung „80 % pünktlich, 20 % mit Mittel 5d“ bei gleichem Mittel wird von dort übernommen |
 | [`bunching-demo`](https://github.com/sebastian-hanisch/bunching-demo) | Pulkbildung von Bussen auf einer Linie mit Rückkopplung (Verzug → Haltezeit) | hier **keine Rückkopplung** zwischen den Fahrzeugen, der Knoten ist das Ziel, nicht die Linie |
 
@@ -32,8 +32,8 @@ zufällige Ankünfte; Verspätung nützt ihm nicht, seine Wartezeit steigt mit d
 ## Methodik
 
 * Jede Kurve ist das **Mittel über 40 feste Läufe** (Seeds 14100 bis 14139, `SWEEP_SEEDS`) mit je 6000 Ankünften, die ersten 300 zählen nicht (Einschwingen aus dem leeren Knoten). Der Standardfehler ist die Standardabweichung der 40 Lauf-Mittel durch √40.
-  Ein Unterschied gilt als erkennbar, wenn er mehr als 2 · √(SE<sub>a</sub>² + SE<sub>b</sub>²) beträgt. Die Zufallszahlen kommen aus **SplitMix64** (`vsp_zufall.py`, unveränderte Kopie von `tk_zufall.py` aus `kai-gesamt-demo`, Prüfsumme im Test; der Dateikopf nennt als weiteren Ursprung `puffer-entkopplung-demo`, deren Ordner hier nicht vorliegt, die Herkunftskette ist daher nicht nachgeprüft);
-  Logarithmen aus Grundrechenarten, damit die Werte auf Windows und Linux gleich sein sollten (ein Linux-Lauf steht noch aus, siehe Verifikation).
+  Ein Unterschied gilt als erkennbar, wenn er mehr als 2 · √(SE<sub>a</sub>² + SE<sub>b</sub>²) beträgt. Die Zufallszahlen kommen aus **SplitMix64** (`vsp_zufall.py`, unveränderte Kopie von `tk_zufall.py` aus `kai-gesamt-demo`, Prüfsumme im Test; nach dem Dateikopf stammen die Rechenfunktionen aus `puffer-entkopplung-demo`: `ln`, `exp` und `cos` liefern dort bitgleiche Werte (einmaliger Vergleich an je 200 000 Werten, nicht im Test));
+  Logarithmen aus Grundrechenarten, damit die Werte auf Windows und Linux gleich sind (die CI rechnet sie unter Linux nach, siehe Verifikation).
 * Die Läufe eines Seeds teilen sich Bedienzeiten und Zufallszahlen der Verspätung über alle *d* (die Verspätung wird nur skaliert): Die Kurven über *d* sind dadurch glatt.
 * Die **Hypothesen wurden vorher festgelegt** (`tools/HYPOTHESEN.md`, nach der Angabe dort vor dem Messlauf geschrieben; ein Versionsverlauf, der die Reihenfolge belegt, liegt nicht vor; Nachtrag dort); der Messbericht mit allen Tabellen und Urteilen ist `tools/MESSUNG.md` (erzeugt von `tools/messung_stueck2.py`, nachgerechnet in `tests/test_claims.py`).
 * Der **Zeitstrahl** der App zeigt einen einzelnen Lauf (Seed einstellbar) und ist kein Befund.
@@ -62,8 +62,8 @@ Dass die Zeilen mit den Zahlen der README übereinstimmen, prüft `test_readme_n
 
 ## Ehrliche Grenzen
 
-* **Der Gegenbefund ist ein Modellbefund.** Er gilt für unabhängige, nie negative Verspätungen an einem FIFO-Knoten mit gleichen Bedienern. Ob und wo er einer veröffentlichten Aussage widerspricht, ist **nicht geprüft**:
-  Eine Literaturstelle zum Einfluss der Unpünktlichkeit auf die Wartezeit wurde nicht eingesehen und deshalb nicht zugeschrieben; es gibt keinen Literaturtest, nur Orakel gegen Standardformeln (siehe Verifikation).
+* **Der Gegenbefund ist ein Modellbefund.** Er gilt für unabhängige, nie negative Verspätungen an einem FIFO-Knoten mit gleichen Bedienern. Er ist nicht mit veröffentlichten Aussagen zum Einfluss der Unpünktlichkeit auf die Wartezeit
+  verglichen und keiner Quelle zugeschrieben; es gibt keinen Literaturtest, nur Orakel gegen Standardformeln (siehe Verifikation).
 * **Der Grenzwert fiel anders aus als erwartet:** Die Hypothese „bei 64 Takten mindestens 90 % von Poisson“ ist widerlegt (82 %). Ob und wann der Einzelfahrplan Poisson erreicht, bleibt offen; gemessen ist nur bis 64 Takte, nur für den Einzelfahrplan.
 * **Belegt ist nur *c* = 2, Erlang-2-Bedienzeit, Pulkgrößen 1, 2, 4, 8, 16, *d* bis 4 Takte (Einzelfahrplan bis 64).** Die Regler lassen *c* = 1 bis 4 und andere Bedienstreuung zu; diese Einstellungen sind in dieser README nicht belegt.
   Last: belegt 85 %; 70 und 90 % nur für *m* = 8 und exponentielle Verspätung.
@@ -74,17 +74,17 @@ Dass die Zeilen mit den Zahlen der README übereinstimmen, prüft `test_readme_n
 
 ## Verifikation
 
-* **Kern:** Wartezeiten gegen Handrechnung auf Mini-Instanzen (Pulk 2 alle 4 mit einem Bediener: Mittel 0,5 bei *d* = 0, 0,25 bei 0,5, 0 ab 1; Einzelfahrplan mit einer Verspätung von 1,5: 0,0625), Fahrplan, Takt, Verspätungsverteilungen (Mittel, Anteil Pünktlicher) und Bedienzeiten (Mittel, Varianz) gegen ihre Definition.
-* **Orakel** (`tests/test_oracle_verspaetung_am_fahrplan.py`): getrennte **Ereignissimulation** (Ereignisliste, Warteschlange, Zähler) bitgleich auf mindestens 60 Instanzen mit allen Quellen, *c* = 1 bis 4 und *k* = 1 bis 16, dazu Pulks mit gleichzeitigen Ankünften und Abgängen; Poisson-Läufe gegen **Erlang C** (5 Fälle) und **Pollaczek-Chintschin** (4 Fälle) innerhalb von 3 Standardfehlern.
+* **Kern:** Wartezeiten gegen Handrechnung auf Mini-Instanzen (Pulk 2 alle 4 mit einem Bediener, *d* hier als Zeit, um die das zweite Fahrzeug jedes Pulks später kommt: Mittel 0,5 bei *d* = 0, 0,25 bei 0,5, 0 von 1 bis 3, bei 3,5 wieder 0,1875, weil es dann in den nächsten Pulk läuft; Einzelfahrplan mit einer Verspätung von 1,5: 0,0625), Fahrplan, Takt, Verspätungsverteilungen (Mittel, Anteil Pünktlicher) und Bedienzeiten (Mittel, Varianz) gegen ihre Definition.
+* **Orakel** (`tests/test_oracle_verspaetung_am_fahrplan.py`): getrennte **Ereignissimulation** (Ereignisliste, Warteschlange, Zähler) bitgleich auf mindestens 60 Instanzen mit allen Quellen, *c* = 1 bis 4 und *k* = 1 bis 16, dazu Pulks mit gleichzeitigen Ankünften und Abgängen; Poisson-Läufe gegen **Erlang C** (5 Fälle) und **Pollaczek-Chintschin** (4 Fälle) innerhalb von 3 Standardfehlern (Formeln nach I. Adan und J. Resing, „Queueing Theory“, TU Eindhoven, 2002, Gl. (5.1), (5.3), (7.14) und (7.15)).
 * **Eigenschaften** (`tests/test_eigenschaften_…`): Verspätung zieht kein Fahrzeug vor den Fahrplan, gleiche Tagesmenge, gleicher Seed gleiche Ausgabe, Verdoppeln aller Zeiten verdoppelt die Wartezeiten bitgleich, Zeitverschiebung ändert nichts, Wartezeiten nie negativ, Reihenfolge der Läufe im Stapel egal.
 * **Zufallsquelle:** Prüfsumme der kopierten Datei und von Hand gerechnete erste SplitMix64-Ausgabe (`tests/test_zufall_kopie.py`).
 * **Draufsicht** (`tests/test_szene.py`, `tests/test_draufsicht.py`): das Protokoll gegen `wartezeiten` und die Ereignissimulation (bitgleich) und von Hand; die Szene von Hand gerechnet, ihr Format und die Reihenfolge der Zeiten; ihre Zähler gegen eine getrennte Zählung aus der Ereignissimulation;
-  **kurzer und langer Lauf geben dieselbe Szene**; Determinismus und Hash einer Referenzszene (nur unter Windows gerechnet); kein `**`, `pow`, `exp`, `log` im Szenenbau. Die Seite ist selbstgenügend (keine Bibliothek, keine Adresse) und wird mit Node ohne Browser geprüft
+  **kurzer und langer Lauf geben dieselbe Szene**; Determinismus und Hash einer Referenzszene (unter Windows gerechnet, in der CI unter Linux gleich); kein `**`, `pow`, `exp`, `log` im Szenenbau. Die Seite ist selbstgenügend (keine Bibliothek, keine Adresse) und wird mit Node ohne Browser geprüft
   (Auswertung zu mehreren hundert Zeiten je Szene gegen eine unabhängige Zählung, Zeichnen gegen einen Ersatz-Zeichenkontext, Bedienung gegen ein nachgebautes `document`; ohne Node übersprungen). Zwei Negativkontrollen zeigen, dass der Prüfer eine verfälschte Szene findet.
 * **Aussagen:** `tests/test_claims.py` rechnet jede Zahl der Befunde-Tabelle nach (Messreihe `vsp_messung.py`, 12 Urteile) und vergleicht sie mit dem Text; `tests/test_verdicts.py` prüft jede Schwelle und jede Zahl der Verdikte der App.
 * **Oberfläche:** AppTest-Rauchtest (jeder Button, jeder Regler an seinen Grenzen), Presets, Layout (Schnellstart oben in der Seitenleiste, fester Kopf, aktives Preset hervorgehoben), Footer, Laufzeit-Importe.
-* **Testzahl:** 211 Tests (`pytest --collect-only -q tests`). Im Browser-Pane durchgeklickt (Konsole ohne Fehler); die Draufsicht dort abgespielt, mit dem Schieber und den Ereignisknöpfen bedient und bei 375, 1024 und 1600 Pixeln Breite angesehen (ein Durchlauf, kein Test aller Regler); ein Lauf von `tools/messung_stueck2.py` dauerte auf dieser Maschine rund 5 Sekunden.
-* **Plattform:** Der Kern rechnet nur mit +, − und Maximum auf Gleitkommazahlen und eigenen Logarithmen (kein `numpy.random`, kein `math.log`); die Zahlen sollten deshalb auf Windows und Linux gleich sein. **Ein Linux-Lauf ist noch nicht gemacht** (`demo_linux_check.py`). Windows legt Dateien mit Zeilenenden `\r\n` ab; die Prüfsumme der kopierten Datei und der Vergleich mit `tools/MESSUNG.md` normalisieren sie.
+* **Testzahl:** 213 Tests (`pytest --collect-only -q tests`). Im Browser-Pane durchgeklickt (Konsole ohne Fehler); die Draufsicht dort abgespielt, mit dem Schieber und den Ereignisknöpfen bedient und bei 375, 1024 und 1600 Pixeln Breite angesehen (ein Durchlauf, kein Test aller Regler); ein Lauf von `tools/messung_stueck2.py` dauerte auf dieser Maschine rund 5 Sekunden.
+* **Plattform:** Der Kern rechnet nur mit +, − und Maximum auf Gleitkommazahlen und eigenen Logarithmen (kein `numpy.random`, kein `math.log`); die Zahlen sind deshalb auf Windows und Linux gleich. Die CI (GitHub Actions, Ubuntu, Python 3.12) führt alle Tests aus, darunter den Hash der Referenzszene und den Vergleich mit `tools/MESSUNG.md`. Windows legt Dateien mit Zeilenenden `\r\n` ab; die Prüfsumme der kopierten Datei und der Vergleich mit `tools/MESSUNG.md` normalisieren sie.
 
 ## Dateistruktur
 

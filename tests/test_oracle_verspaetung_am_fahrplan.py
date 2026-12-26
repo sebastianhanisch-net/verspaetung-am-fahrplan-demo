@@ -3,8 +3,8 @@
 1. **Zweitsimulation, bitgleich.** Eine getrennte ereignisdiskrete Simulation (Ereignisliste mit heapq, Warteschlange als deque, Bediener als Zähler) rechnet dieselben Ankünfte
    und Bedienzeiten. Beide Wege kennen keine gemeinsame Funktion; verlangt wird `np.array_equal` der Wartezeiten, auf 60 Instanzen mit allen Quellen, c = 1 bis 4 und Bedienstreuung k = 1 bis 16.
 2. **Geschlossene Formeln für zufällige Ankünfte** (hier gibt es sie, für den Fahrplan mit Verspätung nicht): Erlang C (M/M/c) und Pollaczek-Chintschin (M/G/1 mit Erlang-k-Bedienung),
-   jeweils gegen die Simulation innerhalb von 3 Standardfehlern über die 40 festen Läufe. Die Formeln stehen hier ausgeschrieben, aus dem Gedächtnis hergeleitet und an einem Handwert geprüft
-   (c = 2, a = 1,6: Wartewahrscheinlichkeit 64/90 = 0,7111, Wq = 0,7111 / 0,4 = 1,7778); eine Literaturstelle wurde nicht eingesehen, deshalb gibt es keinen Literaturtest.
+   jeweils gegen die Simulation innerhalb von 3 Standardfehlern über die 40 festen Läufe. Die Formeln stehen hier ausgeschrieben, nach I. Adan und J. Resing, „Queueing Theory“ (TU Eindhoven, 28.02.2002):
+   M/M/c Gl. (5.1) und (5.3), S. 44; M/G/1 Gl. (7.14) mit der mittleren Restbedienzeit (7.15), S. 68. An einem Handwert geprüft (c = 2, a = 1,6: Wartewahrscheinlichkeit 64/90 = 0,7111, Wq = 0,7111 / 0,4 = 1,7778).
 Beides ist ein anderer Rechenweg als der Kern (DEMO-PLAYBOOK §12)."""
 
 import heapq
