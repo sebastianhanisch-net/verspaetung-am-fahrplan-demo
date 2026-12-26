@@ -75,6 +75,17 @@ Weiter unten: der Zeitstrahl **vorher/nachher**, die Kernfrage, drei **🔬 Expe
 """
 )
 
+# erklaerseite:einfach:start (erzeugt von tools/set_demo_explainer.py (Website-Repo) aus tools/content/explainers/wenn-verspaetung-bleibt-erklaert.json, nicht von Hand ändern)
+with st.expander("💬 In einfachen Worten"):
+    st.markdown(
+        """
+Ein Tor, ein Kai oder eine Schleuse bekommt seine Fahrzeuge nach Fahrplan: entweder eines nach dem anderen in gleichen Abständen oder mehrere zur selben Zeit als Pulk. In Wirklichkeit kommen sie später. Die Demo zeigt, ob das die Wartezeit verlängert oder verkürzt. Beim Fahrplan mit einzelnen Fahrzeugen nützt Verspätung in den gemessenen Einstellungen nicht, sie nimmt ihm das Gleichmaß. Bei großen Pulks kann eine kleine Verspätung helfen, vermutlich weil sie die Fahrzeuge auseinanderzieht. Auch was passiert, wenn nur wenige Fahrzeuge verspätet sind, dafür stärker, lässt sich ausprobieren. Alle Werte sind angenommen, nichts ist an einer echten Anlage gemessen.
+
+[Ausführlich und verständlich erklärt, mit Fachteil](https://sebastianhanisch.net/wenn-verspaetung-bleibt-erklaert.html)
+        """
+    )
+# erklaerseite:einfach:end
+
 with st.expander("So funktioniert die Simulation", expanded=True):
     st.markdown(
         """
@@ -218,6 +229,24 @@ st.markdown(
 st.markdown("---")
 
 with st.expander("📐 Mathematische Formulierung"):
+    # erklaerseite:lesehilfe:start (erzeugt von tools/set_demo_explainer.py (Website-Repo) aus tools/content/explainers/wenn-verspaetung-bleibt-erklaert.json, nicht von Hand ändern)
+    st.markdown(
+        r"""
+**Lesehilfe.** Gegeben sind Bedienerzahl $c$, Last $\rho$, Pulkgröße $m$, mittlere Verspätung $d$ in Takten und die Bedienzeiten. Gesucht ist die mittlere Wartezeit $\bar W$ der Ankünfte.
+
+| Symbol | Bedeutung |
+|---|---|
+| $\lambda$ | Ankunftsrate: Fahrzeuge je mittlerer Bedienzeit |
+| $T$ | Takt: Abstand zweier Fahrplanzeiten |
+| $p_i$, $D_i$ | Fahrplanzeit und Verspätung des Fahrzeugs $i$ |
+| $a_{(i)}$ | Ankunftszeit der $i$-ten Ankunft, aufsteigend sortiert |
+| $F_j$ | Zeitpunkt, an dem Bediener $j$ frei wird |
+| $W_{(i)}$ | Wartezeit der $i$-ten Ankunft |
+
+[Schritt für Schritt erklärt, mit Herleitung und Literatur](https://sebastianhanisch.net/wenn-verspaetung-bleibt-erklaert.html#fachleute)
+        """
+    )
+    # erklaerseite:lesehilfe:end
     st.markdown(
         r"""
 **Gegeben:** Bedienerzahl $c$, Last $\rho$, Pulkgröße $m$, mittlere Verspätung $d$ (in Takten), Bedienzeiten $S_i$ (Erlang-$k$, Mittel 1). **Gesucht:** die mittlere Wartezeit $\bar W$ der Ankünfte.
